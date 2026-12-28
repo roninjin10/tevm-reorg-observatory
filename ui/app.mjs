@@ -21,11 +21,18 @@ const pair=(key,value)=>`<div class="pair"><span>${key}</span><strong>${value}</
 const body=(title,content)=>`<div class="modal-head"><h2 id="dialog-title">${title}</h2>${tool('close','Close','close')}</div><div class="modal-body">${content}</div>`
 const announce=text=>$('#announcement').textContent=text
 
-let s, mark, timer, worker, interrupted=false, message='', saved=null, locked=false
+let s, timer, worker, interrupted=false, message='', saved=null, locked=false
 let query='',status='all',eventFilter='all',buyerFilter='all'
 for(const btn of document.querySelectorAll('.tools button'))btn.innerHTML=icon(btn.dataset.act,20)
 function warn(text){
-  $('#warning').innerHTML=`${escape(text)} ${action('reset','Reset sample','inline')}`
+  const button=locked?action('reload','Reload','inline'):action('reset','Reset sample','inline')
+  $('#warning').innerHTML=`${escape(text)} ${button}`
+}
+function conflict(){
+  locked=true
+  stop()
+  dialog.close()
+  warn('Another tab updated this run. Reload to use its saved checkpoint.')
 }
 try{
   saved=localStorage.getItem(storageKey)
@@ -36,13 +43,9 @@ try{
   warn('Could not load the saved run. '+error.message+'. Showing the sample.')
 }
 function persist(){
+  if(locked)return
   try{
-    if(localStorage.getItem(storageKey)!==saved){
-      locked=true
-      clearTimeout(timer)
-      warn('This run changed in another tab. Reload to continue from the saved checkpoint.')
-      return
-    }
+    if(localStorage.getItem(storageKey)!==saved)return conflict()
     const current=serialize(s)
     if(current===saved)return
     localStorage.setItem(storageKey,current)
@@ -50,20 +53,23 @@ function persist(){
   }catch{warn('Storage unavailable. This run is in memory only. Enable site storage before reopening.')}
 }
 window.addEventListener('storage',event=>{
-  if(event.key===storageKey && event.newValue!==saved){
-    locked=true
-    clearTimeout(timer)
-    warn('Another tab updated this run. Reload to use its saved checkpoint.')
-  }
+  if((event.key===storageKey||event.key===null)&&event.newValue!==saved)conflict()
 })
 
 function discarded(id){
   return !s.index.chain.includes(id)&&((s.side==='B'&&id[0]==='A')||s.history.some(v=>v.id===id&&['Removed','Orphaned'].includes(v.kind)))
 }
+function blockState(id){
+  if(s.index.chain.includes(id))return 'Canonical'
+  if(s.job?.replay.includes(id))return 'Awaiting replay'
+  return discarded(id)?'Orphaned':'Alternate'
+}
 function timeline(){
   const depth=s.raw.config.depth, j=s.job
   const end=8+depth, current=s.index.tip
-  const top=(j?.phase==='replay'||j?.phase==='paused')?j.target:s.side
+  const previous=$('#sky .scroll')
+  const mark=Number(previous?.dataset.depth)===depth?previous.scrollLeft:undefined
+  const dashed=new Set()
   const compact=matchMedia('(max-width:650px)').matches
   const first=compact?7:5
   const start=compact?8:7, split=compact?26:42, finish=compact?89:85
@@ -73,8 +79,8 @@ function timeline(){
   const line=(d,cls)=>lines+=`<path class="${cls}" d="${d}" vector-effect="non-scaling-stroke"/>`
   const node=(id,h,y,cls)=>{
     const b=s.graph.blocks[id], isHead=current===id
-    const state=id[0]==='S'?'Shared':s.index.chain.includes(id)?'Canonical':discarded(id)?'Orphaned':'Alternate'
-    const explanation=`${state} block ${h}, ${b.event?labels[b.event.kind]:'Deployment'}`
+    const state=blockState(id)
+    const explanation=`${state} ${id[0]==='S'?'shared ':'branch '+id[0]+' '}block ${h}, ${b.event?labels[b.event.kind]:'Deployment'}`
     const gone=state==='Orphaned'
     const latest=s.history[0]
     const effect=j&&latest?.id===id?(latest.kind==='Removed'?'unwind':latest.kind==='Applied'?'arrive':''):''
@@ -84,12 +90,18 @@ function timeline(){
   for(let h=first;h<=8;h++)node('S'+h,h,50,'shared')
   line(`M0 50H${split}`,'solid')
   for(const side of ['A','B']){
-    const y=side==='A'?22:78,primary=side===top
+    const y=side==='A'?22:78
     const bend=x(9)-split
-    const cls=primary?'solid':'alternate'
-    line(`M${split} 50 C${split+bend*.46} 50 ${split+bend*.56} ${y} ${x(9)} ${y} H${finish}`,cls)
-    for(let h=9;h<=end;h++)node(side+h,h,y,cls)
-    stars+=`<span class="line-name ${cls}" style="top:${y}%;left:${finish+3}%">${primary?'Canonical':discarded(side+end)?'Orphaned':'Alternate'}</span>`
+    const curve=`M${split} 50 C${split+bend*.46} 50 ${split+bend*.56} ${y} ${x(9)} ${y}`
+    for(let h=9;h<=end;h++){
+      const id=side+h,state=blockState(id)
+      const cls=state==='Canonical'?'solid':'alternate'
+      const segment=h===9?curve:`M${x(h-1)} ${y} H${x(h)}`
+      line(segment,cls)
+      node(id,h,y,cls)
+      if(cls==='alternate')dashed.add(state)
+      if(h===end)stars+=`<span class="line-name ${cls}" style="top:${y}%;left:${finish+3}%">${state}</span>`
+    }
   }
   const depthText=depth+' blocks'
   const control=j?action('cancel',icon('close',16)+' Cancel','btn'):`
@@ -97,10 +109,10 @@ function timeline(){
   ${action('settings',depthText+icon('down',15),'btn depth','aria-label="Change reorg depth and settings"')}
   ${action('switch',icon('fork',18)+(s.side==='A'?'Simulate reorg':'Restore original'),'btn primary')}`
   $('#sky').innerHTML=`<div class="sky-head"><h2>Chain timeline</h2>${action('help',icon('info',16),'info','aria-label="Timeline guide"')}<div class="controls">${control}</div></div>
-  <div class="scroll"><div class="constellation" style="min-width:${depth===12?(compact?890:1260):depth===6?(compact?450:660):0}px">
+  <div class="scroll" data-depth="${depth}"><div class="constellation" style="min-width:${depth===12?(compact?890:1260):depth===6?(compact?450:660):0}px">
     <svg class="tracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${stars}
   </div></div>
-  <div class="legend"><span><i class="segment"></i>Canonical</span><span><i class="segment alt"></i>${discarded((top==='A'?'B':'A')+end)?'Orphaned':'Alternate'}</span>
+  <div class="legend"><span><i class="segment"></i>Canonical</span><span><i class="segment alt"></i>${[...dashed].join(' / ')}</span>
   <span class="hint">${icon('pointer',15)}Select a block to inspect</span></div>`
   if(depth!==3) $('#sky .scroll').scrollLeft=mark??9999
 }
@@ -146,8 +158,13 @@ function activity(){
     return action(id?'block:'+id:'history',`<span class="event-icon ${type}">${icon(type,17)}</span><span class="event-text"><b>${escape(kind??labels[e.kind])}</b><small>${e?art[e.art].title:'Local feed'}</small></span>${id?`<code>#${block.height}</code>`:''}`,'event')
   }).join('')}</div><a class="see" href="#events">View event log ${icon('right',16)}</a></aside>`
 }
+function clearFilters(){
+  query='';status='all';buyerFilter='all';eventFilter='all'
+  $('#workspace').replaceChildren()
+}
 function marketplace(){
-  $('#workspace').innerHTML=`<div class="split"><section class="market"><div class="section-head"><h2>Marketplace</h2>
+  if($('.market'))$('aside').outerHTML=activity()
+  else $('#workspace').innerHTML=`<div class="split"><section class="market"><div class="section-head"><h2>Marketplace</h2>
     <label class="search">${icon('search',18)}<input id="query" type="search" autocomplete="off" maxlength="80" aria-label="Search artworks" placeholder="Search artworks…" value="${escape(query)}"></label>
     ${select('status','Filter by status',{all:'All statuses',available:'Available',sold:'Sold'},status)}
   </div><div id="cards"></div></section>${activity()}</div>`
@@ -155,24 +172,25 @@ function marketplace(){
 }
 function orders(){
   const list=Object.values(s.index.orders).filter(e=>buyerFilter==='all'||e.buyer===buyerFilter).reverse()
-  $('#workspace').innerHTML=`<section><div class="section-head"><h2>Buyer history</h2>${select('buyer','Filter by buyer',{all:'All buyers',[buyer]:name(buyer),[other]:name(other)},buyerFilter)}</div>
-  <div class="table">${list.map(row=>`<button class="order" data-act="block:${row.block}"><img alt="" src="./${row.id}.jpg"><span><b>${art[row.id].title}</b><small>${name(row.buyer)} · #${row.block.slice(1)}</small></span>
-    <strong>${money(row.price)}</strong><span class="policy">${finality(s.index,row.block,s.prefs.confirmations)}</span>${icon('right')}</button>`).join('')||noData('No orders for this buyer')}</div>
-  <p class="note">Orders follow the indexed history. Confirmation labels require ${s.prefs.confirmations} later blocks.</p></section>`
+  if(!$('[name=buyer]'))$('#workspace').innerHTML=`<section><div class="section-head"><h2>Buyer history</h2>${select('buyer','Filter by buyer',{all:'All buyers',[buyer]:name(buyer),[other]:name(other)},buyerFilter)}</div>
+  <div class="table"></div><p class="note"></p></section>`
+  $('#workspace .note').textContent=`Orders follow the indexed history. Confirmation labels require ${s.prefs.confirmations} later blocks.`
+  $('.table').innerHTML=list.map(row=>`<button class="order" data-act="block:${row.block}"><img alt="" src="./${row.id}.jpg"><span><b>${art[row.id].title}</b><small>${name(row.buyer)} · #${row.block.slice(1)}</small></span>
+    <strong>${money(row.price)}</strong><span class="policy">${finality(s.index,row.block,s.prefs.confirmations)}</span>${icon('right')}</button>`).join('')||noData('No orders for this buyer')
 }
 function events(){
   const ids=Object.keys(s.graph.blocks).filter(id=>eventFilter==='all'||(eventFilter==='index'?s.index.chain.includes(id):id[0]===eventFilter)).sort((a,b)=>s.graph.blocks[b].height-s.graph.blocks[a].height)
-  $('#workspace').innerHTML=`<section><div class="section-head"><h2>Event log</h2>${action('history','Feed history','btn')}${action('proof','Tevm results','btn')}${select('events','Filter events',{all:'All blocks',index:'Indexed',A:'Branch A',B:'Branch B',S:'Shared'},eventFilter)}</div>
-    <div class="table">${ids.map(id=>{
+  if(!$('[name=events]'))$('#workspace').innerHTML=`<section><div class="section-head"><h2>Event log</h2>${action('history','Feed history','btn')}${action('proof','Tevm results','btn')}${select('events','Filter events',{all:'All blocks',index:'Indexed',A:'Branch A',B:'Branch B',S:'Shared'},eventFilter)}</div>
+    <div class="table"></div></section>`
+  $('.table').innerHTML=ids.map(id=>{
       const {event:e,hash,height}=s.graph.blocks[id]
       return `<button class="log-row" data-act="block:${id}"><code class="${s.index.chain.includes(id)?'mint':'violet'}">${id[0]==='S'?'S':id[0]} #${height}</code>
       <span><b>${e?.kind??'Deployed'}</b><small>${e?art[e.art].title:'Gallery'}</small></span>
       <code class="hash">${short(hash)}</code><span class="policy">${finality(s.index,id,s.prefs.confirmations)}</span>${icon('right')}</button>`
-    }).join('')}</div></section>`
+    }).join('')
 }
 function render(){
-  const focus=document.activeElement, ref=focus?.dataset?.act, input=focus?.id==='query',pos=input?focus.selectionStart:null
-  mark=$('.scroll')?.scrollLeft||undefined
+  const ref=document.activeElement?.dataset.act
   timeline();checkpoint()
   const page=whichPage()
   document.querySelectorAll('nav a').forEach(el=>{if(el.hash==='#'+page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
@@ -184,7 +202,6 @@ function render(){
     const focusTarget=document.querySelector(`[data-act="${ref}"]`)??(replacement&&document.querySelector(`[data-act="${replacement}"]`))
     focusTarget?.focus({preventScroll:true})
   }
-  if(input&&$('#query')){$('#query').focus({preventScroll:true});$('#query').setSelectionRange(pos,pos)}
 }
 
 function receipt(raw){
@@ -192,8 +209,8 @@ function receipt(raw){
 }
 function blockView(id){
   const b=s.graph.blocks[id],e=b.event,a=e&&art[e.art]
-  const active=s.index.chain.includes(id),orphan=!active&&discarded(id)
-  const state=active?'Canonical':orphan?'Orphaned':'Alternate'
+  const active=s.index.chain.includes(id)
+  const state=blockState(id)
   const now=e&&s.index.listings[e.art]
   const sale=e?.kind==='Sold'
   let impact='The curator deployed the Gallery contract. Both clients start with this code.'
@@ -329,7 +346,7 @@ function run({config,prefs}){
       try{
         const candidate=create(data.raw,prefs)
         if(!verify(candidate))throw Error('Storage and events disagree.')
-        s=candidate;query='';status='all';buyerFilter='all';eventFilter='all'
+        s=candidate;clearFilters()
         message=`Two Tevm histories mined. Branch A is indexed at #${s.index.tip.slice(1)}.`
         stop();dialog.close();refresh()
       }catch(error){fail(error.message)}
@@ -339,9 +356,17 @@ function run({config,prefs}){
   }
 }
 function reset(){
-  stop();s=create(sample);interrupted=false;locked=false;message=''
-  query='';status='all';buyerFilter='all';eventFilter='all'
-  try{localStorage.removeItem(storageKey);saved=null}catch{}
+  try{
+    if(localStorage.getItem(storageKey)!==saved)return conflict()
+    localStorage.removeItem(storageKey)
+    saved=null
+  }catch{
+    dialog.close()
+    warn('Could not reset the saved run. Enable site storage and try again.')
+    return
+  }
+  stop();s=create(sample);interrupted=false;message=''
+  clearFilters()
   $('#warning').textContent=''
   dialog.close();location.hash='observatory';render();announce('Sample restored.')
 }
@@ -357,15 +382,16 @@ document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-act]')
   if(!btn)return
   const key=btn.dataset.act
-  if(locked&&['switch','cancel','resume','settings'].includes(key)){location.reload();return}
+  if(locked&&['switch','cancel','resume','settings','reset','confirm'].includes(key))return
   switch(key){
+    case 'reload':location.reload();break
     case 'switch':message='';begin(s);refresh();break
     case 'cancel':cancel(s);interrupted=false;message='Switch cancelled. The previous branch is restored.';refresh();break
     case 'resume':if(!interrupted)resume(s)
       if(!s.job)message='Rescan complete. Branch '+s.side+' is indexed and verified.'
       interrupted=false;refresh();break
     case 'dismiss':message='';checkpoint();break
-    case 'clear':query='';status='all';buyerFilter='all';render();break
+    case 'clear':clearFilters();render();break
     case 'close':dialog.close();break
     case 'confirm':reset();break
     case 'export':{
@@ -385,8 +411,8 @@ document.addEventListener('input',event=>{
 document.addEventListener('change',async event=>{
   const el=event.target
   if(el.name==='status'){status=el.value;grid()}
-  if(el.name==='buyer'){buyerFilter=el.value;orders();$('[name=buyer]').focus({preventScroll:true})}
-  if(el.name==='events'){eventFilter=el.value;events();$('[name=events]').focus({preventScroll:true})}
+  if(el.name==='buyer'){buyerFilter=el.value;orders()}
+  if(el.name==='events'){eventFilter=el.value;events()}
   if(el.id==='upload'&&el.files.length){
     try{
       const f=el.files[0]

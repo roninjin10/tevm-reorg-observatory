@@ -59,7 +59,7 @@ nav a[aria-current]:after{content:'';position:absolute;bottom:-1px;left:0;right:
 .head .light:before{width:58px;height:58px}
 .star.gone .light{opacity:.58;transform:scale(.82)}
 .star:hover .light,.star:focus-visible .light{transform:scale(1.28)}
-.line-name{position:absolute;transform:translateY(-50%);font-size:12px;font-weight:560;letter-spacing:.01em;padding:5px 10px;border-radius:20px;color:#7af5d9;border:1px solid #4be0ba4d;background:#0e3d3dd4}
+.line-name{position:absolute;max-width:11%;text-align:center;transform:translateY(-50%);font-size:12px;font-weight:560;letter-spacing:.01em;padding:5px 10px;border-radius:20px;color:#7af5d9;border:1px solid #4be0ba4d;background:#0e3d3dd4}
 .line-name.alternate{color:#d7baff;background:#302253db;border-color:#cbaaec50}
 .legend{bottom:21px;font-size:12px;color:#c5ccdd;gap:24px}
 .legend span{gap:9px}
@@ -192,7 +192,7 @@ progress{width:100%;accent-color:var(--mint)}
  .sky-head h2{font-size:18px}.controls{width:100%;margin-top:5px;gap:8px}
  .controls .btn{font-size:12px}.btn.primary{gap:7px}.controls .primary{margin-left:auto}
  .scroll{top:95px;bottom:46px}
- .legend{justify-content:center;bottom:16px;gap:26px}
+ .legend{justify-content:center;bottom:16px;gap:14px}.legend span{gap:6px}
  .star{width:41px;height:44px}
  .star .height{font-size:12px}
  .star .light{width:9px;height:9px}
