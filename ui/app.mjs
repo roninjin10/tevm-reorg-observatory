@@ -1,3 +1,4 @@
+import './guide.mjs'
 
 import sample from '../engine/sample.json' with {type:'json'}
 import {create,configure,restore,serialize,storageKey,begin,running,tick,resume,missing,cancel,verify,modes,recipe,importRecipe} from '../engine/session.mjs'
@@ -265,8 +266,25 @@ function settingsView(){
     <p id="form-error" role="alert"></p><div class="actions">${action('close','Cancel','btn')}<button class="btn primary" type="submit">Apply settings</button></div>
   </form>`)
 }
+function listingChanges(){
+  const changed=Object.keys(art).filter(id=>{
+    const [price,buyer]=s.raw.A.state[id], [nextPrice,nextBuyer]=s.raw.B.state[id]
+    return price!==nextPrice || buyer!==nextBuyer
+  })
+  return '<div id="branch-changes"><h3>Changed listings · '+changed.length+' of '+Object.keys(art).length+'</h3>'+
+    (changed.map(id=>{
+      const [a,first]=s.raw.A.state[id], [b,last]=s.raw.B.state[id]
+      const delta=BigInt(b)-BigInt(a)
+      return '<strong>'+escape(art[id].title)+'</strong>'+
+        pair('A · original',money(a)+' · '+escape(name(first)))+
+        pair('B · replacement',money(b)+' · '+escape(name(last)))+
+        pair('Price change', (delta>0n?'+':'')+money(delta))
+    }).join('') || '<p>Both tips have the same prices and buyers.</p>')+
+    '<p class="note">Comparing final contract reads across both histories. Intermediate sales may differ even when the tips agree.</p></div>'
+}
 function comparison(){
   return body('Tevm results',`<p>Two independent memory clients deployed Gallery, listed six works and sold Alpine Haze before the fork. The final read and both probes below target ${art[s.raw.config.target].title}.</p>
+  ${listingChanges()}
   ${['A','B'].map(side=>{
     const branch=s.raw[side], [price,who]=branch.state[s.raw.config.target]
     return `<h3>Branch ${side} · #${branch.blocks.length}</h3>${pair('Listing',money(price)+' · '+escape(name(who)))}
@@ -408,18 +426,25 @@ document.addEventListener('click',event=>{
 document.addEventListener('input',event=>{
   if(event.target.id==='query'){query=event.target.value;grid()}
 })
+let recipeRead = 0
 document.addEventListener('change',async event=>{
   const el=event.target
   if(el.name==='status'){status=el.value;grid()}
   if(el.name==='buyer'){buyerFilter=el.value;orders()}
   if(el.name==='events'){eventFilter=el.value;events()}
   if(el.id==='upload'&&el.files.length){
+    const ticket=++recipeRead
+    const current=()=>ticket===recipeRead&&dialog.open&&el.isConnected
+    const f=el.files[0]
+    el.value=''
+    $('#form-error').textContent=''
     try{
-      const f=el.files[0]
       if(f.size>4096)throw Error('Recipes are limited to 4 KB.')
       const data=importRecipe(await f.text())
-      if(dialog.open&&el.isConnected)run(data)
-    }catch(error){if($('#form-error'))$('#form-error').textContent='Import failed. '+error.message}
+      if(current())run(data)
+    }catch(error){
+      if(current()&&$('#form-error'))$('#form-error').textContent='Import failed. '+error.message
+    }
   }
 })
 document.addEventListener('submit',event=>{

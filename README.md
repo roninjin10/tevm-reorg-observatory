@@ -6,6 +6,14 @@ Explore how a local gallery corrects its storefront when a different history win
 
 ![The chain timeline and gallery in Chromium](docs/overview-1360.jpg)
 
+## Follow a sale across a reorg
+
+1. Select a sale and note the artwork and its owner.
+2. Switch histories. Step through the rewind and the replacement events.
+3. Open verification and compare the rebuilt index with the active chain’s state. In **Tevm results**, check the list of changed works. Solar Drift loses its buyer and falls by 200 points.
+
+Choose **Find** or press **Ctrl+K** or **⌘K** for the field guide. Search for a control on the current screen and use the arrow keys and Enter to focus it. Focusing a control leaves the decision to activate it with you. Escape closes the guide.
+
 ## Run locally
 
 Use Node 24 and npm 11. A clean install needs the npm registry. Browser verification also needs the matching Playwright Chromium build installed in the environment. The provided Cloudflare image has it.
