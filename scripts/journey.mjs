@@ -1,0 +1,148 @@
+import {serve} from './server.mjs'
+import {chromium} from 'playwright-core'
+import {once} from 'node:events'
+import {readFileSync,mkdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const server=serve()
+await once(server,'listening')
+const browser=await chromium.launch({args:['--no-sandbox']})
+const url='http://127.0.0.1:'+server.address().port
+const key='observatory:session'
+const errors=[]
+const open=async(width)=>{
+  const p=await browser.newPage({viewport:{width,height:width<500?844:940},reducedMotion:'reduce',hasTouch:width<500})
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  p.on('request',req=>{if(!req.url().startsWith(url)) errors.push('Unexpected network request')})
+  p.setDefaultTimeout(12500)
+  const started=performance.now()
+  await p.goto(url)
+  await p.locator('.card').first().waitFor()
+  await p.evaluate(()=>document.fonts.ready)
+  console.log('Cold navigation to loaded resources and cards',width,Math.round(performance.now()-started),'ms')
+  return p
+}
+function tools(p){
+  const act=key=>p.locator('[data-act="'+key+'"]').first().click()
+  const select=(key,value)=>p.locator('[name="'+key+'"]').selectOption(value)
+  const state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
+  const contains=async(sel,text)=>assert.ok((await p.locator(sel).innerText()).includes(text),sel+' expected '+text)
+  const done=async()=>{await p.locator('[data-act=switch]').waitFor();assert.equal((await state()).job,null)}
+  const apply=()=>p.locator('[type=submit]').click()
+  return {act,select,state,contains,done,apply}
+}
+try{
+ console.log('Chromium',browser.version(),'Node',process.version,process.arch)
+ for(const width of [1360,390]){
+  const p=await open(width)
+  const {act,select,state,contains,done,apply}=tools(p)
+  assert.equal(await p.evaluate(()=>document.body.scrollWidth<=innerWidth),true)
+  if(process.env.CAPTURE){
+    mkdirSync('docs',{recursive:true})
+    await p.screenshot({path:'docs/overview-'+width+'.jpg',quality:85})
+  }
+  await contains('.card:first-child','Sold')
+  await p.locator('.star.head').focus()
+  await p.keyboard.press('Enter')
+  await contains('dialog','2,400 pts')
+  await p.keyboard.press('Escape')
+  await p.fill('#query','solar')
+  await select('status','available')
+  await contains('#cards','No paintings match')
+  if(width===1360){
+    await act('settings')
+    await p.locator('[name=pause]').check()
+    await apply()
+  }
+  const start=performance.now()
+  if(width===390) await p.locator('[data-act=switch]').tap()
+  else await act('switch')
+  if(width===1360){
+    await p.locator('[data-act=resume]').waitFor()
+    assert.equal((await state()).index.tip,'S8')
+    await contains('#cards','2,600 pts')
+    await p.reload()
+    await contains('#checkpoint','Paused after undo')
+    await act('resume')
+  }
+  await done()
+  console.log('Switch',width,Math.round(performance.now()-start),'ms',width===1360?'including reload':'touch')
+  assert.equal((await state()).side,'B')
+  await contains('.card:first-child','2,200 pts')
+  await p.locator('.star[data-act="block:A11"]').click()
+  await contains('dialog','Orphaned')
+  await contains('dialog','order is absent')
+  if(process.env.CAPTURE&&width===1360)await p.screenshot({path:'docs/correction.jpg',quality:82})
+  await p.keyboard.press('Escape')
+  await p.click('a[href="#buyers"]')
+  await contains('.order','Sam Cole')
+  assert.equal(await p.locator('.order').count(),1)
+  await select('buyer','0x2000000000000000000000000000000000000002')
+  await contains('.empty','No orders')
+  await p.click('a[href="#events"]')
+  await act('proof')
+  await contains('dialog','price changed')
+  await act('close')
+  await act('verify')
+  await contains('dialog','Index verified')
+  await act('close')
+  await p.reload()
+  assert.equal((await state()).side,'B')
+  await act('reset');await act('confirm')
+  await contains('.card:first-child','Sold')
+  await p.close()
+ }
+ const p=await open(1280)
+ const {act,select,state,contains,done,apply}=tools(p)
+ await act('switch');await act('cancel');await done()
+ assert.equal((await state()).side,'A')
+ for(const [fault,next] of [['drop','Fetch missing'],['offline','Reconnect']]){
+  await act('settings');await select('fault',fault);await apply()
+  await act('switch');await p.getByText(next,{exact:true}).click();await done()
+ }
+ await act('settings')
+ await p.locator('details summary').click()
+ const exported=p.waitForEvent('download')
+ await act('export')
+ const file=await exported
+ const json=readFileSync(await file.path(),'utf8')
+ assert.equal(JSON.parse(json).type,'observatory-recipe')
+ await p.setInputFiles('#upload',{name:'large.json',mimeType:'application/json',buffer:Buffer.alloc(4097)})
+ await contains('#form-error','4 KB')
+ await p.setInputFiles('#upload',{name:'run.json',mimeType:'application/json',buffer:Buffer.from(json)})
+ await contains('dialog','Running Tevm')
+ await p.keyboard.press('Escape')
+ await p.locator('dialog').waitFor({state:'hidden'})
+ assert.equal((await state()).raw.config.depth,3)
+ await act('settings')
+ await p.fill('[name=price]','0');await apply();await contains('#form-error','whole')
+ await p.fill('[name=price]','9007199254740993001')
+ await select('fault','reorder');await select('target','2');await select('depth','12')
+ const start=performance.now()
+ await apply()
+ await p.waitForFunction(()=>!document.querySelector('dialog').open||document.querySelector('dialog h2').innerText.includes('failed'),null,{timeout:68000})
+ if(await p.locator('dialog').isVisible())throw Error(await p.locator('dialog').innerText())
+ console.log('Fresh worker, 2 x 20 blocks plus 2 mined reverts',Math.round(performance.now()-start),'ms')
+ await contains('#cards','9,007,199,254,740,993,001 pts')
+ const updated=await state()
+ assert.equal(updated.raw.config.depth,12)
+ console.log('Largest scenario checkpoint',JSON.stringify(updated).length,'characters')
+ await act('switch');await p.getByText('Rescan branch',{exact:true}).click();await done()
+ assert.equal((await state()).index.tip,'B20')
+ await contains('#checkpoint','Rescan complete')
+ await p.locator('.star[data-act="block:A20"]').click()
+ await contains('dialog','Orphaned')
+ await p.keyboard.press('Escape')
+ const separate=await open(1280)
+ assert.equal(await tools(separate).state(),null)
+ await p.evaluate(([k,text])=>localStorage.setItem(k,text),[key,readFileSync('fixtures/upgrade-v1.json','utf8')])
+ await p.reload()
+ assert.equal((await state()).version,2)
+ assert.equal((await state()).index.tip,'B11')
+ await p.evaluate(k=>localStorage.setItem(k,'{'),key)
+ await p.reload()
+ await contains('#warning','Could not load')
+ await act('reset');await act('confirm')
+ await contains('.card:first-child','Sold')
+ assert.deepEqual(errors,[])
+ console.log('Browser journeys passed')
+}finally{await browser.close();server.close()}

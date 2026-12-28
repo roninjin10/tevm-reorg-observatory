@@ -1,0 +1,209 @@
+{
+  "compiler": "0.8.30+commit.73712a01.Emscripten.clang",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        }
+      ],
+      "name": "Checked",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        }
+      ],
+      "name": "Listed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint96",
+          "name": "previous",
+          "type": "uint96"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        }
+      ],
+      "name": "Repriced",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        }
+      ],
+      "name": "Sold",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint96",
+          "name": "expectedPrice",
+          "type": "uint96"
+        }
+      ],
+      "name": "buy",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        }
+      ],
+      "name": "check",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "curator",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        }
+      ],
+      "name": "list",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "listings",
+      "outputs": [
+        {
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        },
+        {
+          "internalType": "address",
+          "name": "buyer",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "art",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint96",
+          "name": "price",
+          "type": "uint96"
+        }
+      ],
+      "name": "reprice",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0604052348015600e575f5ffd5b50336080526080516106516100395f395f818161011d0152818161034e015261048b01526106515ff3fe608060405234801561000f575f5ffd5b5060043610610060575f3560e01c806324b6434b146100645780635f72f4501461007957806367d369031461008c5780636fe6e9c41461009f578063de74e57b146100b2578063e66f53b714610118575b5f5ffd5b6100776100723660046105cb565b610157565b005b610077610087366004610604565b610270565b61007761009a3660046105cb565b610343565b6100776100ad3660046105cb565b610473565b6100ec6100c0366004610604565b5f602081905290815260409020546001600160601b03811690600160601b90046001600160a01b031682565b604080516001600160601b0390931683526001600160a01b039091166020830152015b60405180910390f35b61013f7f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b03909116815260200161010f565b5f82815260208190526040902080546001600160601b03161580159061018c57508054600160601b90046001600160a01b0316155b6101cb5760405162461bcd60e51b815260206004820152600b60248201526a756e617661696c61626c6560a81b60448201526064015b60405180910390fd5b80546001600160601b038381169116146102175760405162461bcd60e51b815260206004820152600d60248201526c1c1c9a58d94818da185b99d959609a1b60448201526064016101c2565b80546001600160601b0390811633600160601b81028281178555604051931690911782529084907fe3ab7677d3fd852d7815ed83d7a68607b385a20a09c8ff28c1b37842871446b89060200160405180910390a3505050565b5f81815260208181526040918290208251808401909352546001600160601b038116808452600160601b9091046001600160a01b0316918301919091526102e35760405162461bcd60e51b81526020600482015260076024820152666d697373696e6760c81b60448201526064016101c2565b6020810151815160405184927fd4911b00962ba383f0aa9132cadee4c330f872f0b063b5c22eee1470ee32d3ca92610337926001600160a01b039290921682526001600160601b0316602082015260400190565b60405180910390a25050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146103aa5760405162461bcd60e51b815260206004820152600c60248201526b63757261746f72206f6e6c7960a01b60448201526064016101c2565b6001600160601b038116158015906103d657505f828152602081905260409020546001600160601b0316155b6104145760405162461bcd60e51b815260206004820152600f60248201526e696e76616c6964206c697374696e6760881b60448201526064016101c2565b5f828152602081815260409182902080546bffffffffffffffffffffffff19166001600160601b038516908117909155915191825283917f379b47fe54fbbf5bfa75a2bb8f5ae7f0fe7da7a2190e07ddb71399b580b23ac99101610337565b5f828152602081905260409020336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146104e75760405162461bcd60e51b815260206004820152600c60248201526b63757261746f72206f6e6c7960a01b60448201526064016101c2565b5f826001600160601b0316118015610508575080546001600160601b031615155b801561052357508054600160601b90046001600160a01b0316155b61055d5760405162461bcd60e51b815260206004820152600b60248201526a756e617661696c61626c6560a81b60448201526064016101c2565b8054604080516001600160601b039283168152918416602083015284917f5a51cadf9265f5b9d994b4355bee11166552b7b878849186458dc04e0ea69aa0910160405180910390a280546bffffffffffffffffffffffff19166001600160601b039290921691909117905550565b5f5f604083850312156105dc575f5ffd5b8235915060208301356001600160601b03811681146105f9575f5ffd5b809150509250929050565b5f60208284031215610614575f5ffd5b503591905056fea26469706673582212203efb57d5da8fa1c44b0340f516dfe55e0da5263708e55b81ca32672073e2d87d64736f6c634300081e0033"
+}

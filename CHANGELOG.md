@@ -1,0 +1,8 @@
+# Changelog
+
+## Unreleased
+
+- Added Gallery, reproducible compilation, independent Tevm histories, receipt evidence and failed transaction probes.
+- Added the interactive timeline, original artwork, marketplace search, buyer history, event and feed inspectors, settings and local scenario recipes.
+- Added a version 2 browser checkpoint, migration from the version 1 sample selector, recovery controls, cancellation, finality labels and rescan comparison.
+- Added deterministic index tests, fresh execution and browser verification while retaining the original smoke test.

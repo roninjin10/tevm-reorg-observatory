@@ -1,0 +1,23 @@
+const paths={
+ help:'M9.5 9a2.6 2.6 0 1 1 4 2.2C12 12.2 12 12.5 12 14m0 3h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ info:'M12 11v5m0-9h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ settings:'M10 2h4l.6 2.6 2.1 1.2 2.6-.7 2 3.5-1.9 2V13l1.9 2.1-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.7-2.9-2.1-1.2-2.6.7-2-3.5 2-2.1v-2.4l-2-2 2-3.5 2.6.7 2.1-1.2L10 2Zm5.5 10a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+ reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',
+ fork:'M4 3v12a4 4 0 0 0 4 4h12m-4-4 4 4-4 4M4 13c5 0 5-8 11-8h5m-4-4 4 4-4 4',
+ down:'m6 9 6 6 6-6',right:'M5 12h14m-6-6 6 6-6 6',
+ close:'m6 6 12 12M18 6 6 18',
+ search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5',
+ pointer:'m4 3 16 7-7 3-3 7L4 3Zm9 10 7 7',
+ pulse:'M2 12h5l3-9 4 18 3-9h5',
+ filters:'M3 6h5m4 0h9M3 18h9m4 0h5M8 3v6m8 6v6M3 12h12m4 0h2m-6-3v6',
+ Sold:'M4 7h16l1 14H3L4 7Zm4 2V6a4 4 0 0 1 8 0v3',
+ Repriced:'M3 4h9l9 9-8 8-10-10V4Zm5 4h.01',
+ Checked:'m5 12 4 4L19 6M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ Listed:'M12 6v12M6 12h12M3 3h18v18H3z',
+ block:'m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12m-9-5 9 5 9-5',
+ check:'m5 12 4 4L19 6',
+ log:'M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1',
+ shield:'m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6l9-4Zm-4 10 3 3 5-6',
+ copy:'M9 8h12v13H9ZM15 5V3H3v13h3',
+}
+export const icon=(name,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`

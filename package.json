@@ -7,10 +7,19 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "compile": "node scripts/compile.mjs",
+    "build": "node scripts/compile.mjs --check && node scripts/build.mjs",
+    "start": "node scripts/server.mjs",
+    "verify": "npm test && npm run build && node scripts/journey.mjs",
+    "art": "node scripts/draw.mjs",
+    "sample": "node scripts/sample.mjs"
   },
   "dependencies": {
     "@tevm/memory-client": "1.0.0-next.148",
+    "buffer": "6.0.3",
+    "events": "3.3.0",
+    "process": "0.11.10",
     "viem": "2.37.13"
   },
   "overrides": {
@@ -76,9 +85,16 @@
     "@tevm/webpack-plugin": "1.0.0-next.148",
     "viem": "$viem",
     "ws": "8.23.1",
-    "glob": "11.1.0",
+    "glob": "15.0.17",
     "tmp": "0.2.7",
     "effect": "^3.21.0",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.0",
+    "minimatch": "11.0.28"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.64.1",
+    "solc": "0.8.30"
   }
 }
